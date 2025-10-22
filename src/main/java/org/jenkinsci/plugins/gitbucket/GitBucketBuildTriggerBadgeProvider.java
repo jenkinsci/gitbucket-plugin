@@ -23,10 +23,11 @@
  */
 package org.jenkinsci.plugins.gitbucket;
 
-import org.jenkinsci.plugins.buildtriggerbadge.provider.BuildTriggerBadgeProvider;
-
 import hudson.Extension;
 import hudson.model.Cause;
+import org.jenkinsci.plugins.buildtriggerbadge.provider.BuildTriggerBadgeProvider;
+
+//@Extension(optional=true)
 @Extension
 public class GitBucketBuildTriggerBadgeProvider extends BuildTriggerBadgeProvider {
 
