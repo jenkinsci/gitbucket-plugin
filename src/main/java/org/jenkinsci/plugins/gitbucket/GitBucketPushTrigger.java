@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import jenkins.model.Jenkins.MasterComputer;
+import hudson.model.Computer;
 import org.apache.commons.jelly.XMLOutput;
 import org.jenkinsci.plugins.gitbucket.GitBucketPushRequest.Commit;
 import org.kohsuke.stapler.DataBoundConstructor;
@@ -118,7 +119,7 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
                     String name = " #" + job.getNextBuildNumber();
                     GitBucketPushCause cause = createGitBucketPushCause(req);
                     Action[] actions = createActions(req);
-                    if (job.scheduleBuild(job.getQuietPeriod(), cause, actions)) {
+                    if (job.scheduleBuild2(job.getQuietPeriod(), cause, actions) != null) {
                         LOGGER.log(Level.INFO, "SCM changes detected in {0}. Triggering {1}",
                                 new String[]{job.getName(), name});
                     } else {
@@ -229,7 +230,7 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
     public static class GitBucketPushTriggerDescriptor extends TriggerDescriptor {
 
         private transient final SequentialExecutionQueue queue
-                = new SequentialExecutionQueue(MasterComputer.threadPoolForRemoting);
+                = new SequentialExecutionQueue(Computer.threadPoolForRemoting);
 
         @Override
         public boolean isApplicable(Item item) {

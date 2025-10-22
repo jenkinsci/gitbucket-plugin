@@ -79,6 +79,9 @@ public class GitBucketProjectProperty extends JobProperty<AbstractProject<?, ?>>
         } else {
             job = build.getParent();
         }
+        if (job == null) {
+            return null;
+        }
         return job.getProperty(GitBucketProjectProperty.class);
     }
 

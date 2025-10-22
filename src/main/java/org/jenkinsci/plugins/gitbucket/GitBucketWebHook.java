@@ -106,7 +106,7 @@ public class GitBucketWebHook implements UnprotectedRootAction {
         Authentication old = SecurityContextHolder.getContext().getAuthentication();
         SecurityContextHolder.getContext().setAuthentication(ACL.SYSTEM);
         try {
-            for (AbstractProject<?, ?> job : Jenkins.getInstance().getAllItems(AbstractProject.class)) {
+            for (AbstractProject<?, ?> job : Jenkins.get().getAllItems(AbstractProject.class)) {
                 GitBucketPushTrigger trigger = job.getTrigger(GitBucketPushTrigger.class);
                 if (trigger == null) {
                     continue;
@@ -137,7 +137,7 @@ public class GitBucketWebHook implements UnprotectedRootAction {
             SCM scm = job.getScm();
             if (scm instanceof GitSCM) {
                 urls.addAll(collect((GitSCM) scm));
-            } else if (Jenkins.getInstance().getPlugin("multiple-scms") != null
+            } else if (Jenkins.get().getPlugin("multiple-scms") != null
                     && scm instanceof MultiSCM) {
                 MultiSCM multiSCM = (MultiSCM) scm;
                 List<SCM> scms = multiSCM.getConfiguredSCMs();
