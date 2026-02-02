@@ -25,6 +25,7 @@ package org.jenkinsci.plugins.gitbucket;
 
 import hudson.Extension;
 import hudson.model.AbstractProject;
+import hudson.model.Job;
 import hudson.model.UnprotectedRootAction;
 import hudson.plugins.git.GitSCM;
 import hudson.scm.SCM;
@@ -33,6 +34,7 @@ import hudson.security.csrf.CrumbExclusion;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.servlet.FilterChain;
@@ -48,6 +50,7 @@ import org.eclipse.jgit.transport.URIish;
 import org.jenkinsci.plugins.multiplescms.MultiSCM;
 import org.kohsuke.stapler.StaplerRequest;
 import org.kohsuke.stapler.interceptor.RequirePOST;
+import jenkins.triggers.SCMTriggerItem;
 
 /**
  * Receives GitBucket WebHook.
@@ -106,8 +109,8 @@ public class GitBucketWebHook implements UnprotectedRootAction {
         Authentication old = SecurityContextHolder.getContext().getAuthentication();
         SecurityContextHolder.getContext().setAuthentication(ACL.SYSTEM);
         try {
-            for (AbstractProject<?, ?> job : Jenkins.get().getAllItems(AbstractProject.class)) {
-                GitBucketPushTrigger trigger = job.getTrigger(GitBucketPushTrigger.class);
+            for (Job<?, ?> job : Jenkins.get().getAllItems(Job.class)) {
+                GitBucketPushTrigger trigger = getTrigger(job);
                 if (trigger == null) {
                     continue;
                 }
@@ -121,6 +124,24 @@ public class GitBucketWebHook implements UnprotectedRootAction {
         }
     }
 
+    private GitBucketPushTrigger getTrigger(Job<?, ?> job) {
+        try {
+            java.lang.reflect.Method m = job.getClass().getMethod("getTriggers");
+            Object result = m.invoke(job);
+            if (result instanceof Map) {
+                Map<?, ?> triggers = (Map<?, ?>) result;
+                for (Object t : triggers.values()) {
+                    if (t instanceof GitBucketPushTrigger) {
+                        return (GitBucketPushTrigger) t;
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            LOGGER.log(Level.FINE, "Failed to get triggers from job: {0}", job.getName());
+        }
+        return null;
+    }
+
     private String getRepositoryUrl(GitBucketPushRequest req) {
         // current gutbucket returns "clone_url", but old one returs "url",
         // so we check both for compatbility older than gitbucket 3.1
@@ -132,9 +153,22 @@ public class GitBucketWebHook implements UnprotectedRootAction {
 
     private static class RepositoryUrlCollector {
 
-        public static List<String> collect(AbstractProject<?, ?> job) {
+        public static List<String> collect(Job<?, ?> job) {
             List<String> urls = new ArrayList<String>();
-            SCM scm = job.getScm();
+            if (job instanceof SCMTriggerItem) {
+                SCMTriggerItem scmTriggerItem = (SCMTriggerItem) job;
+                for (SCM scm : scmTriggerItem.getSCMs()) {
+                    urls.addAll(collectFromScm(scm));
+                }
+            } else if (job instanceof AbstractProject) {
+                SCM scm = ((AbstractProject<?, ?>) job).getScm();
+                urls.addAll(collectFromScm(scm));
+            }
+            return urls;
+        }
+
+        private static List<String> collectFromScm(SCM scm) {
+            List<String> urls = new ArrayList<String>();
             if (scm instanceof GitSCM) {
                 urls.addAll(collect((GitSCM) scm));
             } else if (Jenkins.get().getPlugin("multiple-scms") != null

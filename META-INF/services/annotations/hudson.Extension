@@ -1,0 +1,7 @@
+org.jenkinsci.plugins.gitbucket.GitBucketProjectProperty$DescriptorImpl
+org.jenkinsci.plugins.gitbucket.GitBucketWebHook
+org.jenkinsci.plugins.gitbucket.GitBucketWebHook$GitBucketWebHookCrumbExclusion
+org.jenkinsci.plugins.gitbucket.GitBucketPushTrigger$DescriptorImpl
+org.jenkinsci.plugins.gitbucket.GitBucketLinkAnnotator
+org.jenkinsci.plugins.gitbucket.GitBucketBrowser$GitBucketBrowserDescriptor
+org.jenkinsci.plugins.gitbucket.GitBucketBuildTriggerBadgeProvider
