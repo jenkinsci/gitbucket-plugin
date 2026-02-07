@@ -10,7 +10,7 @@
     	
     <artifactId>gitbucket</artifactId>
     <name>GitBucket Plugin</name>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.0</version>
     <packaging>hpi</packaging>
   
     <url>http://wiki.jenkins-ci.org/display/JENKINS/GitBucket+Plugin</url>
@@ -30,9 +30,9 @@
     </developers>
     
     <scm>
-        <connection>scm:git:https://github.com/jenkinsci/gitbucket-plugin.git</connection>
-        <developerConnection>scm:git:https://github.com/jenkinsci/gitbucket-plugin.git</developerConnection>
-        <url>https://github.com/jenkinsci/gitbucket-plugin</url>
+        <connection>scm:git:https://github.com/Meiji01/gitbucket-plugin.git</connection>
+        <developerConnection>scm:git:https://github.com/Meiji01/gitbucket-plugin.git</developerConnection>
+        <url>https://github.com/Meiji01/gitbucket-plugin</url>
         <tag>HEAD</tag>
     </scm>
     

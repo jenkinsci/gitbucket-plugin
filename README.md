@@ -1,6 +1,8 @@
 GitBucket Plugin
 =================
 
+Repository: https://github.com/Meiji01/gitbucket-plugin
+
 [![Build Status](https://jenkins.ci.cloudbees.com/job/plugins/job/gitbucket-plugin/badge/icon)](https://jenkins.ci.cloudbees.com/job/plugins/job/gitbucket-plugin/)
 
  This plugin integrates [GitBucket](https://github.com/takezoe/gitbucket) to Jenkins.
