@@ -311,7 +311,9 @@ public class GitBucketPushTrigger extends Trigger<Job<?, ?>> {
 
         @Override
         public boolean isApplicable(Item item) {
-            return item instanceof AbstractProject;
+            // Allow AbstractProject (Freestyle, Matrix) and modern Pipeline jobs (WorkflowJob)
+            // WorkflowJob extends hudson.model.Job, so checking for Job covers Pipelines and others.
+            return item instanceof Job;
         }
 
         @Override
