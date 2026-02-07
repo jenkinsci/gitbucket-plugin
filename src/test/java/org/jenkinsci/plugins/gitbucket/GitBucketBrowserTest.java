@@ -38,7 +38,7 @@ import static org.junit.Assert.assertThat;
 import static org.hamcrest.CoreMatchers.*;
 
 /**
- * Test for {@link GitBucketBrowser} class.
+ * Test for {@link GitBucketRepositoryBrowser} class.
  *
  * @author sogabe
  */
@@ -46,11 +46,11 @@ public class GitBucketBrowserTest {
 
     private static final String GITBUCKET_URL = "http://localhost/gitbucket/sogabe/gitbucket-plugin/";
 
-    private GitBucketBrowser target;
+    private GitBucketRepositoryBrowser target;
 
     @Before
     public void setUp() throws Exception {
-        target = new GitBucketBrowser(GITBUCKET_URL);
+        target = new GitBucketRepositoryBrowser(GITBUCKET_URL);
     }
 
     @Test
