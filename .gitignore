@@ -11,3 +11,6 @@ nb-configuration.xml
 bak/
 effective-pom.xml
 pom.xmlc
+
+# Local release artifacts
+release/
