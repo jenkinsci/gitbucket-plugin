@@ -1,7 +1,12 @@
 /*
  * The MIT License
  *
- * Copyright (c) 2013, Seiji Sogabe
+ * Copyright (c) 2013 Seiji Sogabe
+ * Copyright (c) 2026 Meij Racpan
+ *
+ * This file is part of a fork/continuation of the original GitBucket Jenkins plugin
+ * originally authored by Seiji Sogabe. This fork contains continued development by
+ * Meij Racpan.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -35,7 +40,7 @@ import org.junit.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.kohsuke.stapler.StaplerRequest;
 
-import static org.mockito.Matchers.anyObject;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -78,7 +83,7 @@ public class GitBucketWebHookTest {
         GitBucketWebHook hook = new GitBucketWebHook();
         hook.doIndex(req);
 
-        verify(trigger, times(1)).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, times(1)).onPost((GitBucketPushRequest) any());
     }
 
     @Test
@@ -107,7 +112,7 @@ public class GitBucketWebHookTest {
         GitBucketWebHook hook = new GitBucketWebHook();
         hook.doIndex(req);
 
-        verify(trigger, never()).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, never()).onPost((GitBucketPushRequest) any());
     }
 
     @Test
@@ -135,7 +140,7 @@ public class GitBucketWebHookTest {
         GitBucketWebHook hook = new GitBucketWebHook();
         hook.doIndex(req);
 
-        verify(trigger, never()).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, never()).onPost((GitBucketPushRequest) any());
     }
 
     /**
@@ -169,7 +174,7 @@ public class GitBucketWebHookTest {
         GitBucketWebHook hook = new GitBucketWebHook();
         hook.doIndex(req);
 
-        verify(trigger, times(1)).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, times(1)).onPost((GitBucketPushRequest) any());
     }
 
     @Test
@@ -198,7 +203,7 @@ public class GitBucketWebHookTest {
         hook.doIndex(req);
 
         // make sure that onPost() never  called.
-        verify(trigger, never()).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, never()).onPost((GitBucketPushRequest) any());
     }
 
     @Test
@@ -247,7 +252,7 @@ public class GitBucketWebHookTest {
         hook.doIndex(req);
 
         // make sure that onPost() never  called.
-        verify(trigger, never()).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, never()).onPost((GitBucketPushRequest) any());
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -305,7 +310,7 @@ public class GitBucketWebHookTest {
         GitBucketWebHook hook = new GitBucketWebHook();
         hook.doIndex(req);
 
-        verify(trigger, times(1)).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, times(1)).onPost((GitBucketPushRequest) any());
     }
 
     @Test
@@ -333,7 +338,7 @@ public class GitBucketWebHookTest {
         GitBucketWebHook hook = new GitBucketWebHook();
         hook.doIndex(req);
 
-        verify(trigger, never()).onPost((GitBucketPushRequest) anyObject());
+        verify(trigger, never()).onPost((GitBucketPushRequest) any());
     }
 
     /**

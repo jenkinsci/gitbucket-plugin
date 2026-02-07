@@ -1,7 +1,12 @@
 /*
  * The MIT License
  *
- * Copyright (c) 2013, Seiji Sogabe
+ * Copyright (c) 2013 Seiji Sogabe
+ * Copyright (c) 2026 Meij Racpan
+ *
+ * This file is part of a fork/continuation of the original GitBucket Jenkins plugin
+ * originally authored by Seiji Sogabe. This fork contains continued development by
+ * Meij Racpan.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -26,11 +31,15 @@ package org.jenkinsci.plugins.gitbucket;
 import hudson.Extension;
 import hudson.Util;
 import hudson.console.AnnotatedLargeText;
-import hudson.model.AbstractProject;
 import hudson.model.Action;
+import hudson.model.AbstractProject;
 import hudson.model.Item;
+import hudson.model.Job;
+import hudson.model.Queue;
 import hudson.plugins.git.RevisionParameterAction;
+import hudson.scm.PollingResult;
 import hudson.triggers.SCMTrigger.SCMTriggerCause;
+import jenkins.triggers.SCMTriggerItem;
 import hudson.triggers.Trigger;
 import hudson.triggers.TriggerDescriptor;
 import hudson.util.SequentialExecutionQueue;
@@ -48,6 +57,10 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import jenkins.model.Jenkins.MasterComputer;
+import hudson.model.Computer;
+import hudson.model.Cause;
+import hudson.model.CauseAction;
+import jenkins.model.Jenkins;
 import org.apache.commons.jelly.XMLOutput;
 import org.jenkinsci.plugins.gitbucket.GitBucketPushRequest.Commit;
 import org.kohsuke.stapler.DataBoundConstructor;
@@ -57,9 +70,13 @@ import org.kohsuke.stapler.DataBoundConstructor;
  *
  * @author sogabe
  */
-public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
+public class GitBucketPushTrigger extends Trigger<Job<?, ?>> {
 
     private boolean passThroughGitCommit;
+
+    public GitBucketPushTrigger() {
+        this.passThroughGitCommit = false;
+    }
 
     @DataBoundConstructor
     public GitBucketPushTrigger(boolean passThroughGitCommit) {
@@ -82,7 +99,17 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
                         long start = System.currentTimeMillis();
                         logger.println("Started on "
                                 + DateFormat.getDateTimeInstance().format(new Date()));
-                        boolean result = job.poll(listener).hasChanges();
+                        boolean result;
+                        if (job instanceof SCMTriggerItem) {
+                            SCMTriggerItem scmTriggerItem = (SCMTriggerItem) job;
+                            PollingResult pollingResult = scmTriggerItem.poll(listener);
+                            result = pollingResult.hasChanges();
+                        } else if (job instanceof AbstractProject) {
+                            result = ((AbstractProject<?, ?>) job).poll(listener).hasChanges();
+                        } else {
+                            logger.println("Job does not support SCM polling: " + job.getFullName());
+                            return false;
+                        }
                         logger.println("Done. Took "
                                 + Util.getTimeSpanString(System.currentTimeMillis() - start));
 
@@ -118,7 +145,8 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
                     String name = " #" + job.getNextBuildNumber();
                     GitBucketPushCause cause = createGitBucketPushCause(req);
                     Action[] actions = createActions(req);
-                    if (job.scheduleBuild(job.getQuietPeriod(), cause, actions)) {
+                    int quietPeriod = getQuietPeriodFor(job);
+                    if (scheduleJob(job, quietPeriod, cause, actions)) {
                         LOGGER.log(Level.INFO, "SCM changes detected in {0}. Triggering {1}",
                                 new String[]{job.getName(), name});
                     } else {
@@ -150,6 +178,57 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
                 return actions.toArray(new Action[0]);
             }
         });
+    }
+
+    private int getQuietPeriodFor(Job<?, ?> job) {
+        if (job instanceof AbstractProject) {
+            return ((AbstractProject<?, ?>) job).getQuietPeriod();
+        }
+        try {
+            java.lang.reflect.Method m = job.getClass().getMethod("getQuietPeriod");
+            Object value = m.invoke(job);
+            if (value instanceof Integer) {
+                return (Integer) value;
+            }
+        } catch (ReflectiveOperationException e) {
+            LOGGER.log(Level.FINE, "Failed to get quiet period from job: {0}", job.getName());
+        }
+        return Jenkins.get().getQuietPeriod();
+    }
+
+    private boolean scheduleJob(Job<?, ?> job, int quietPeriod, Cause cause, Action[] actions) {
+        try {
+            java.lang.reflect.Method m = job.getClass().getMethod("scheduleBuild2",
+                    int.class, Cause.class, Action[].class);
+            Object result = m.invoke(job, quietPeriod, cause, actions);
+            return result != null;
+        } catch (ReflectiveOperationException e) {
+            LOGGER.log(Level.FINE, "scheduleBuild2(int, Cause, Action...) not available for {0}", job.getName());
+        }
+
+        List<Action> actionList = new ArrayList<Action>();
+        actionList.add(new CauseAction(cause));
+        Collections.addAll(actionList, actions);
+
+        try {
+            java.lang.reflect.Method m = job.getClass().getMethod("scheduleBuild2",
+                    int.class, Action[].class);
+            Object result = m.invoke(job, quietPeriod, actionList.toArray(new Action[0]));
+            return result != null;
+        } catch (ReflectiveOperationException e) {
+            LOGGER.log(Level.FINE, "scheduleBuild2(int, Action...) not available for {0}", job.getName());
+        }
+
+        try {
+            Queue queue = Jenkins.get().getQueue();
+            java.lang.reflect.Method m = queue.getClass().getMethod("schedule2",
+                    Queue.Task.class, int.class, Action[].class);
+            Object result = m.invoke(queue, (Queue.Task) job, quietPeriod, actionList.toArray(new Action[0]));
+            return result != null;
+        } catch (ReflectiveOperationException e) {
+            LOGGER.log(Level.WARNING, "Failed to schedule job {0} via queue", job.getName());
+            return false;
+        }
     }
 
     public static class GitBucketPushCause extends SCMTriggerCause {
@@ -187,7 +266,7 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
 
     public class GitBucketWebHookPollingAction implements Action {
 
-        public AbstractProject<?, ?> getOwner() {
+        public Job<?, ?> getOwner() {
             return job;
         }
 
@@ -217,8 +296,8 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
     }
 
     @Override
-    public GitBucketPushTriggerDescriptor getDescriptor() {
-        return (GitBucketPushTriggerDescriptor) super.getDescriptor();
+    public DescriptorImpl getDescriptor() {
+        return (DescriptorImpl) super.getDescriptor();
     }
 
     public File getLogFile() {
@@ -226,14 +305,20 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
     }
 
     @Extension
-    public static class GitBucketPushTriggerDescriptor extends TriggerDescriptor {
+    public static class DescriptorImpl extends TriggerDescriptor {
 
         private transient final SequentialExecutionQueue queue
-                = new SequentialExecutionQueue(MasterComputer.threadPoolForRemoting);
+                = new SequentialExecutionQueue(Computer.threadPoolForRemoting);
+
+        public DescriptorImpl() {
+            super(GitBucketPushTrigger.class);
+        }
 
         @Override
         public boolean isApplicable(Item item) {
-            return item instanceof AbstractProject;
+            // Allow AbstractProject (Freestyle, Matrix) and modern Pipeline jobs (WorkflowJob)
+            // WorkflowJob extends hudson.model.Job, so checking for Job covers Pipelines and others.
+            return item instanceof Job;
         }
 
         @Override
@@ -245,7 +330,6 @@ public class GitBucketPushTrigger extends Trigger<AbstractProject<?, ?>> {
         public String getHelpFile() {
             return "/plugin/gitbucket/help/help-trigger.html";
         }
-
     }
 
     private static final Logger LOGGER = Logger.getLogger(GitBucketPushTrigger.class.getName());

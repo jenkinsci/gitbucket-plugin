@@ -1,7 +1,12 @@
 /*
  * The MIT License
  *
- * Copyright 2013 Seiji Sogabe
+ * Copyright (c) 2013 Seiji Sogabe
+ * Copyright (c) 2026 Meij Racpan
+ *
+ * This file is part of a fork/continuation of the original GitBucket Jenkins plugin
+ * originally authored by Seiji Sogabe. This fork contains continued development by
+ * Meij Racpan.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -84,7 +89,7 @@ public class GitBucketPushRequest {
                 if ("private".equals(param)) {
                     return "private_";
                 }
-                // TODO: can't we use JavaIdentifierTransformer.CAMEL_CASE ?
+                // TODO: can't we use JavaIdentifierTransformer.CAMEL_CASE ? 
                 if("clone_url".equals(param)) {
                   return "cloneUrl";
                 }

@@ -5,3 +5,12 @@ work
 .settings
 .idea
 nb-configuration.xml
+/bin/
+
+# Backup folder and generated/auxiliary POMs
+bak/
+effective-pom.xml
+pom.xmlc
+
+# Local release artifacts
+release/
